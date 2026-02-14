@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiFi Probe Monitor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <h1>📡 WiFi Probe Monitor</h1>
+            </div>
+            <div class="header-right">
+                <a href="/settings" class="btn btn-icon" title="Settings">⚙️</a>
+                <span id="sniffer-status" class="status-badge status-stopped">
+                    ⏹️ Stopped
+                </span>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-label">Probes</span>
+                <span class="stat-value" id="stat-probes">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">MACs</span>
+                <span class="stat-value" id="stat-macs">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">SSIDs</span>
+                <span class="stat-value" id="stat-ssids">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Randomized</span>
+                <span class="stat-value" id="stat-randomized">0%</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Wigle</span>
+                <span class="stat-value" id="stat-wigle">0/50</span>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-panel">
+            <div class="filters-row">
+                <div class="filter-group">
+                    <label for="filter-mac">MAC</label>
+                    <input type="text" id="filter-mac" placeholder="AA:BB:CC...">
+                </div>
+                <div class="filter-group">
+                    <label for="filter-ssid">SSID</label>
+                    <input type="text" id="filter-ssid" placeholder="Network name...">
+                </div>
+                <div class="filter-group">
+                    <label for="filter-vendor">Vendor</label>
+                    <select id="filter-vendor">
+                        <option value="">All vendors</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-rssi">RSSI</label>
+                    <div class="rssi-range">
+                        <input type="range" id="filter-rssi-min" min="-100" max="0" value="-100">
+                        <span id="rssi-min-value">-100</span>
+                        <span>to</span>
+                        <input type="range" id="filter-rssi-max" min="-100" max="0" value="0">
+                        <span id="rssi-max-value">0</span>
+                    </div>
+                </div>
+            </div>
+            <div class="filters-row">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="filter-hide-randomized">
+                    Hide randomized MACs
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="filter-only-location">
+                    Only with location
+                </label>
+                <button class="btn btn-small" id="btn-clear-filters">Clear filters</button>
+                <button class="btn btn-small btn-danger" id="btn-clear-data">Clear all data</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Probe Table -->
+            <div class="probe-table-container">
+                <table class="probe-table" id="probe-table">
+                    <thead>
+                        <tr>
+                            <th data-sort="last_seen" class="sortable sorted-desc">Time ▼</th>
+                            <th data-sort="mac_address" class="sortable">MAC</th>
+                            <th data-sort="ssid" class="sortable">SSID</th>
+                            <th data-sort="rssi" class="sortable">RSSI</th>
+                            <th data-sort="vendor" class="sortable">Vendor</th>
+                            <th data-sort="count" class="sortable">Count</th>
+                            <th>📍</th>
+                        </tr>
+                    </thead>
+                    <tbody id="probe-tbody">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+                
+                <div class="pagination">
+                    <button class="btn btn-small" id="btn-prev-page" disabled>◀ Prev</button>
+                    <span id="page-info">Page 1 of 1</span>
+                    <button class="btn btn-small" id="btn-next-page" disabled>Next ▶</button>
+                </div>
+            </div>
+
+            <!-- Details Panel -->
+            <div class="details-panel" id="details-panel">
+                <div class="details-header">
+                    <h2 id="details-ssid">Select a probe to view details</h2>
+                    <span id="details-status" class="status-badge"></span>
+                </div>
+                
+                <div class="details-content" id="details-content" style="display: none;">
+                    <!-- Location Filters -->
+                    <div class="location-filters">
+                        <div class="filter-group">
+                            <label for="loc-filter-country">Country</label>
+                            <select id="loc-filter-country">
+                                <option value="">All countries</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="loc-filter-city">City</label>
+                            <select id="loc-filter-city">
+                                <option value="">All cities</option>
+                            </select>
+                        </div>
+                        <div class="location-count">
+                            Showing: <span id="loc-count">0</span> of <span id="loc-total">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Locations Table -->
+                    <div class="locations-table-container">
+                        <table class="locations-table" id="locations-table">
+                            <thead>
+                                <tr>
+                                    <th>City</th>
+                                    <th>Street</th>
+                                    <th>Coords</th>
+                                </tr>
+                            </thead>
+                            <tbody id="locations-tbody">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Map -->
+                    <div class="map-container">
+                        <div id="map"></div>
+                    </div>
+                </div>
+                
+                <div class="details-empty" id="details-empty">
+                    <p>👆 Click on a row to see SSID location details</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
